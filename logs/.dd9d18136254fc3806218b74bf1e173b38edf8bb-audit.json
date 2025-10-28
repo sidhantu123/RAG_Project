@@ -1,0 +1,15 @@
+{
+    "keep": {
+        "days": true,
+        "amount": 14
+    },
+    "auditLog": "/Users/sidhantumbrajkar/RAG_Project/logs/.dd9d18136254fc3806218b74bf1e173b38edf8bb-audit.json",
+    "files": [
+        {
+            "date": 1761596665493,
+            "name": "/Users/sidhantumbrajkar/RAG_Project/logs/mcp-puppeteer-2025-10-27.log",
+            "hash": "1da5af7e53b485ce60c24d9bcd62425ce7f3609c3d031ee466f9d3acd859797d"
+        }
+    ],
+    "hashType": "sha256"
+}

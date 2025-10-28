@@ -1,0 +1,18 @@
+# Core LangChain
+langchain==0.3.13
+langchain-community==0.3.13
+langchain-core==0.3.28
+
+# PDF Processing
+pypdf==5.1.0
+
+# Vector Database (using FAISS for simplicity)
+faiss-cpu==1.12.0
+
+# Embeddings (OpenAI)
+langchain-openai==0.2.14
+openai==1.59.3
+
+# Additional utilities
+python-dotenv==1.0.1
+# tiktoken - will be installed if needed (requires Rust compiler)
