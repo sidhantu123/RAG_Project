@@ -1,6 +1,6 @@
 # RAG Project
 
-A Retrieval-Augmented Generation (RAG) system with a React agent implementation for intelligent document querying.
+A Retrieval-Augmented Generation (RAG) system with a ReAct agent implementation for intelligent document querying.
 
 ## Overview
 
