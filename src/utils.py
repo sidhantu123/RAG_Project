@@ -1,13 +1,10 @@
-"""
-Utility Functions for RAG System
-=================================
-Reusable functions for loading PDFs, chunking, and vector store operations.
-"""
-
 import os
 import glob
+import re
+import json
 from dotenv import load_dotenv
-from langchain_community.document_loaders import PyPDFLoader
+from langchain_community.document_loaders import PyPDFLoader, JSONLoader
+from langchain_core.documents import Document
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_openai import OpenAIEmbeddings
 from langchain_community.vectorstores import FAISS
@@ -15,15 +12,14 @@ from langchain_community.vectorstores import FAISS
 
 def load_pdfs(pdf_directory: str):
     """
-    Load all PDF files from a directory.
+    Load PDFs and add rich metadata for better retrieval.
 
-    Args:
-        pdf_directory: Path to directory containing PDF files
-
-    Returns:
-        List of Document objects (one per page)
+    Metadata includes:
+    - lecture_number: Extracted from numbered files (e.g., "05" from "05-pointers.pdf")
+    - doc_type: "lecture" or "supplemental"
+    - topic: Extracted from filename (e.g., "pointers" from "05-pointers.pdf")
+    - filename: Original filename
     """
-    # Get all PDF files in directory
     pdf_pattern = os.path.join(pdf_directory, "*.pdf")
     pdf_files = sorted(glob.glob(pdf_pattern))
 
@@ -31,23 +27,66 @@ def load_pdfs(pdf_directory: str):
     for pdf_file in pdf_files:
         loader = PyPDFLoader(pdf_file)
         documents = loader.load()
+
+        # Extract metadata from filename
+        filename = os.path.basename(pdf_file)
+
+        # Check if it's a numbered lecture (e.g., "01-cli-basics.pdf")
+        lecture_match = re.match(r'^(\d+)-(.+)\.pdf$', filename)
+
+        if lecture_match:
+            lecture_number = lecture_match.group(1)
+            topic = lecture_match.group(2).replace('-', ' ')
+            doc_type = "lecture"
+        else:
+            # It's supplemental material (e.g., "git-tutorial.pdf")
+            lecture_number = None
+            topic = filename.replace('.pdf', '').replace('-', ' ')
+            doc_type = "supplemental"
+
+        # Add metadata to each document chunk
+        for doc in documents:
+            doc.metadata['filename'] = filename
+            doc.metadata['doc_type'] = doc_type
+            doc.metadata['topic'] = topic
+            if lecture_number:
+                doc.metadata['lecture_number'] = lecture_number
+
         all_documents.extend(documents)
 
+    print(f"Loaded {len(all_documents)} pages from {len(pdf_files)} PDFs")
+    return all_documents
+
+
+def load_json(json_directory: str):
+    """
+    Load JSON files and create documents with metadata.
+    """
+    json_pattern = os.path.join(json_directory, "*.json")
+    json_files = sorted(glob.glob(json_pattern))
+
+    all_documents = []
+    for json_file in json_files:
+        with open(json_file, 'r') as f:
+            data = json.load(f)
+
+        filename = os.path.basename(json_file)
+        for key, value in data.items():
+            content = json.dumps(value, indent=2)
+            doc = Document(
+                page_content=content,
+                metadata={
+                    'filename': filename,
+                    'key': key,
+                }
+            )
+            all_documents.append(doc)
+
+    print(f"Loaded {len(all_documents)} documents from {len(json_files)} JSON files")
     return all_documents
 
 
 def chunk_documents(documents, chunk_size=1000, chunk_overlap=200):
-    """
-    Split documents into smaller chunks for better retrieval.
-
-    Args:
-        documents: List of Document objects to split
-        chunk_size: Target size of each chunk (in characters)
-        chunk_overlap: Number of characters to overlap between chunks
-
-    Returns:
-        List of chunked Document objects
-    """
     text_splitter = RecursiveCharacterTextSplitter(
         chunk_size=chunk_size,
         chunk_overlap=chunk_overlap,
@@ -60,16 +99,6 @@ def chunk_documents(documents, chunk_size=1000, chunk_overlap=200):
 
 
 def create_vector_store(chunks, persist_directory=None):
-    """
-    Create a FAISS vector store from document chunks.
-
-    Args:
-        chunks: List of document chunks
-        persist_directory: Optional directory to save the vector store
-
-    Returns:
-        FAISS vector store object
-    """
     # Initialize OpenAI embeddings with best model
     embeddings = OpenAIEmbeddings(
         model="text-embedding-3-large"  # 3072 dimensions
@@ -87,19 +116,7 @@ def create_vector_store(chunks, persist_directory=None):
 
 
 def load_vector_store(persist_directory: str):
-    """
-    Load an existing FAISS vector store from disk.
-
-    Args:
-        persist_directory: Directory where vector store is saved
-
-    Returns:
-        FAISS vector store object
-    """
-    embeddings = OpenAIEmbeddings(
-        model="text-embedding-3-large"
-    )
-
+    embeddings = OpenAIEmbeddings(model="text-embedding-3-large")
     vector_store = FAISS.load_local(
         persist_directory,
         embeddings,
@@ -110,12 +127,6 @@ def load_vector_store(persist_directory: str):
 
 
 def get_project_paths():
-    """
-    Get standard project directory paths.
-
-    Returns:
-        Dictionary with project paths
-    """
     # Get the directory containing this file (src/)
     current_dir = os.path.dirname(os.path.abspath(__file__))
     # Go up one level to get project root
@@ -130,17 +141,9 @@ def get_project_paths():
 
 
 def initialize_environment():
-    """
-    Load environment variables and verify OpenAI API key exists.
-
-    Returns:
-        True if API key is found, False otherwise
-    """
     load_dotenv()
-
     api_key = os.getenv("OPENAI_API_KEY")
     if not api_key:
         print("ERROR: OPENAI_API_KEY not found in .env file")
         return False
-
     return True

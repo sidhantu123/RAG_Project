@@ -13,6 +13,12 @@ faiss-cpu==1.12.0
 langchain-openai==0.2.14
 openai==1.59.3
 
+# Text Splitting
+langchain-text-splitters==0.3.4
+
+# BM25 for keyword-based retrieval (hybrid search)
+rank-bm25==0.2.2
+
 # Additional utilities
 python-dotenv==1.0.1
 # tiktoken - will be installed if needed (requires Rust compiler)

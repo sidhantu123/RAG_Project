@@ -17,8 +17,11 @@ from src.react_agent import CodeTeacherReActAgent
 
 def main():
     """Run the interactive chat interface."""
+    # Initialize agent (it builds vector store internally)
     print("\n🚀 Initializing ReAct Agent...\n")
     agent = CodeTeacherReActAgent()
+
+    # Start chat
     agent.chat()
 
 
